@@ -45,6 +45,14 @@ jobs:
           git config --global user.email 'ci@users.noreply.github.com'
           Get-PSDrive C,D -ErrorAction SilentlyContinue | Select-Object Name,Free,Used
 
+      - name: Restore dependency tools cache
+        id: thirdparty-cache
+        continue-on-error: true
+        uses: actions/cache/restore@v6
+        with:
+          path: TBuild/ThirdParty
+          key: peargram-windows-2022-x64-msvc14.44-tools-${{ hashFiles('TBuild/PearGram-desktop-client/Telegram/build/prepare/prepare.py', 'TBuild/PearGram-desktop-client/Telegram/build/qt_version.py') }}
+
       - name: Prepare dependencies
         working-directory: TBuild/PearGram-desktop-client
         run: |
@@ -52,6 +60,23 @@ jobs:
           if errorlevel 1 exit /b 1
           call Telegram\build\prepare\win.bat skip-release silent
           if errorlevel 1 exit /b 1
+
+      - name: Upload FFmpeg diagnostics if preparation fails
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: PearGram-FFmpeg-config-log
+          path: TBuild/Libraries/win64/ffmpeg/ffbuild/config.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Save dependency tools cache
+        if: ${{ !cancelled() && steps.thirdparty-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: TBuild/ThirdParty
+          key: ${{ steps.thirdparty-cache.outputs.cache-primary-key }}
 
       - name: Configure and compile Debug client
         working-directory: TBuild/PearGram-desktop-client/Telegram
