@@ -34,8 +34,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace Owpengram::Updater {
 namespace {
 
-constexpr auto kDefaultFeedUrl = "https://api.github.com/repos/owpengram/"
-	"owpengram-desktop-client/releases/latest";
+constexpr auto kDefaultFeedUrl = "https://api.github.com/repos/gadzi1344-alt/"
+	"PearGram-desktop-client/releases/latest";
 
 // Names the folder rather than reusing tupdates/: upstream's ClearAll() wipes
 // that whole tree whenever its own flow fails, which would take a staged
@@ -108,7 +108,7 @@ bool UsingTestFeed() {
 
 QString WantedAssetName() {
 	if constexpr (Platform::IsWindows()) {
-		return u"OwpenGram.exe"_q;
+		return u"PearGram.exe"_q;
 	} else if constexpr (Platform::IsLinux()) {
 		// A .deb install fetches the package, not the portable binary: it
 		// cannot replace itself, but pkexec + apt can install a .deb.

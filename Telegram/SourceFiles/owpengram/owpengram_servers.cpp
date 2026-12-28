@@ -47,18 +47,18 @@ const auto kServerLogosDir = u"owpengram_server_logos"_q;
 const auto kBuiltinIdentityFile = u"owpengram_builtin_identity.json"_q;
 constexpr auto kCheckTimeoutMs = 3000;
 constexpr auto kConnectTimeoutMs = 30000;
-const auto kOfficialDefaultHost = u"152.89.254.50"_q;
+const auto kOfficialDefaultHost = u"64.188.64.77"_q;
 constexpr auto kOfficialDefaultPort = 2398;
 
-// Default RSA public key for the built-in self-hosted OwpenGram server.
+// Pinned public RSA key for the PearGram server.
 const auto kOfficialRsaPublicKey = u"\
 -----BEGIN RSA PUBLIC KEY-----\n\
-MIIBCgKCAQEAxUi0fsjiop7kTI+c+ATHwIs+XPcircj9WL/tNASH45/phiIvxhPU\n\
-z4T6OgUfDVpQEC8SWCuq77aZAhnpZ0rfQ+h6vEv7X970wIAPT/hbyzekyWEFmH5Q\n\
-RxSPrOMKF/V0wuTOVJcoHZW5r5cK7xsVe/otdYdOgt67kITS7pqoO1BlstRuOEHL\n\
-jhaJ/40dXocrWpDQlJP2TZFwk5JF1Pbx/2mLr/asQapc/qbQP82b+iDLW8QIBT0f\n\
-+xi4Js4k7Qo9kZSuUHUCDzmJt6Z0USBxxp/tSZRVjWRaT9ORDrdyfb/mKFSt9BtC\n\
-B5VRJ1e0q7P/9/w21T0p9uV3eNXhnPnLFQIDAQAB\n\
+MIIBCgKCAQEA+QiTE7j4za8FtcfrXMKM9UtVZbP2ieGrv6twcNEufR5L8J2DTEdI\n\
+nw+H0MjjYmrKX+yjtAkK1O87iZRopAf4c+E4qUrjeyAwvgMw6LXx2KcuTbktKttc\n\
+YLKfev0jUuBYcbc19M6uVt8TxfRa0BmvLcMYUbma7h/ZSsksjutch60R4ah8y+u1\n\
+9j43jJvDtr+AUal859hRpxwBNthfPPQUTc7m81xLeeVl52urspqd9WfUAokG506P\n\
+rSJwMlMkIydc3GCyeMGP7DsQgUdXbhDcECxe5g1vaYCI8LjTDRbGZat0/lZxdKxt\n\
+LFkWeUxOXsjE++qcgadT2WpFU90AhxPcGQIDAQAB\n\
 -----END RSA PUBLIC KEY-----"_q;
 
 [[nodiscard]] QString ServersFilePath() {
@@ -574,7 +574,7 @@ Server TelegramServer() {
 Server OfficialServer() {
 	auto result = Server();
 	result.id = QString::fromLatin1(kOfficialServerId);
-	result.name = tr::lng_owpengram_server_official_name(tr::now);
+	result.name = u"PearGram"_q;
 	result.description = tr::lng_owpengram_server_official_description(tr::now);
 	result.logoPath = DefaultLogoPath();
 	// Whatever the operator has since set on the server itself wins over the
@@ -595,7 +595,7 @@ Server OfficialServer() {
 	result.port = kOfficialDefaultPort;
 	result.rsaPublicKey = kOfficialRsaPublicKey;
 	result.multiDc = false;
-	result.mainDcId = 1;
+	result.mainDcId = 2;
 	return result;
 }
 
@@ -606,17 +606,17 @@ QString FormatEndpoint(const Server &server) {
 }
 
 std::vector<Server> ListServers() {
-	auto result = std::vector<Server>();
-	result.push_back(TelegramServer());
-	result.push_back(OfficialServer());
-	for (const auto &custom : ReadCustomServers()) {
-		result.push_back(custom);
-	}
-	return result;
+	return { OfficialServer() };
 }
 
 std::optional<Server> FindServer(const QString &id) {
-	for (const auto &server : ListServers()) {
+	if (id == QString::fromLatin1(kOfficialServerId)) {
+		return OfficialServer();
+	}
+	if (id == QString::fromLatin1(kTelegramServerId)) {
+		return TelegramServer();
+	}
+	for (const auto &server : ReadCustomServers()) {
 		if (server.id == id) {
 			return server;
 		}
@@ -751,13 +751,8 @@ void RestoreServerToConfig(
 		not_null<MTP::Config*> config) {
 	const auto selection = ReadSavedServerSelection(account);
 	if (!selection) {
-		// No saved server means server selection hasn't happened yet.
-		// If the config somehow has locked options (inherited from an owpengram
-		// fallback config), unlock it so the new account doesn't silently talk
-		// to owpengram before the user picks a server.
-		if (config->dcOptions().optionsLocked()) {
-			config->dcOptions().setOptionsLocked(false);
-		}
+		// Fresh PearGram accounts must use the pinned backend before MTP starts.
+		ApplyServerToDcOptions(&config->dcOptions(), OfficialServer());
 		return;
 	}
 	const auto server = ServerFromStoredSelection(*selection);
@@ -802,15 +797,9 @@ void RestoreServerToConfig(
 
 void RestoreServerToAccount(not_null<Main::Account*> account) {
 	const auto selection = ReadSavedServerSelection(account);
-	if (!selection) {
-		// No saved server: ensure the live MTP instance isn't locked either.
-		auto &mtp = account->mtp();
-		if (mtp.dcOptions().optionsLocked()) {
-			mtp.dcOptions().setOptionsLocked(false);
-		}
-		return;
-	}
-	const auto server = ServerFromStoredSelection(*selection);
+	const auto server = selection
+		? ServerFromStoredSelection(*selection)
+		: OfficialServer();
 	if (!server.valid()) {
 		return;
 	}
