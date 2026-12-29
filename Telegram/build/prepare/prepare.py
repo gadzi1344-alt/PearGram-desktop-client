@@ -2060,7 +2060,7 @@ version: 2
 """)
 
 stage('wallet-engine', """
-version: 2
+version: 3
 depends:patches/wallet-engine.patch
 win:
     SET "GIT_LFS_SKIP_SMUDGE=1"
@@ -2071,6 +2071,10 @@ win_mac:
     cd wallet-engine
     git checkout """ + walletEngineRevision + """
     git apply ../patches/wallet-engine.patch
+win:
+    python -c "from pathlib import Path; paths = [Path('Cargo.toml'), Path('crates/ton-connect-client/Cargo.toml'), Path('crates/ton-connect-core/Cargo.toml')]; assert all('1.0.229' in p.read_text(encoding='utf-8') for p in paths); [p.write_text(p.read_text(encoding='utf-8').replace('1.0.229', '1.0.230'), encoding='utf-8') for p in paths]"
+mac:
+    python3 -c "from pathlib import Path; paths = [Path('Cargo.toml'), Path('crates/ton-connect-client/Cargo.toml'), Path('crates/ton-connect-core/Cargo.toml')]; assert all('1.0.229' in p.read_text(encoding='utf-8') for p in paths); [p.write_text(p.read_text(encoding='utf-8').replace('1.0.229', '1.0.230'), encoding='utf-8') for p in paths]"
 """)
 
 # Every Rust library is built into one archive. A Rust staticlib carries its
@@ -2089,7 +2093,7 @@ win_mac:
 # flushes a cache whose generated source the CI prune had already deleted.
 # The wallet-engine patch rewrites those sources, so it is a dependency here.
 stage('tdesktop_rust', """
-version: 2.""" + tlottieRevision + '.' + walletEngineRevision + """
+version: 3.""" + tlottieRevision + '.' + walletEngineRevision + """
 depends:patches/wallet-engine.patch
 win:
     SET "RUSTUP_HOME=%THIRDPARTY_DIR%\\rust\\rustup"
@@ -2128,6 +2132,7 @@ win:
     mkdir out\\lib out\\include out\\include\\tlottie out\\include\\wallet_engine out\\src out\\src\\wallet_engine
     copy target\\%RUST_TARGET%\\release\\tdesktop_rust.lib out\\lib\\tdesktop_rust.lib
     copy ..\\tlottie\\include\\tlottie.h out\\include\\tlottie\\tlottie.h
+    cargo update --manifest-path ..\\wallet-engine\\bindgen\\cpp\\bindgen\\Cargo.toml -p serde --precise 1.0.230
     cargo run --manifest-path ..\\wallet-engine\\bindgen\\cpp\\bindgen\\Cargo.toml --locked -- ^
         --library --out-dir out\\include\\wallet_engine ^
         target\\%RUST_TARGET%\\release\\tdesktop_rust.dll
@@ -2158,6 +2163,7 @@ mac:
     mkdir -p $USED_PREFIX/lib $USED_PREFIX/include/tlottie $USED_PREFIX/include/wallet_engine $USED_PREFIX/src/wallet_engine
     lipo -create target/aarch64-apple-darwin/release/libtdesktop_rust.a target/x86_64-apple-darwin/release/libtdesktop_rust.a -output $USED_PREFIX/lib/libtdesktop_rust.a
     cp ../tlottie/include/tlottie.h $USED_PREFIX/include/tlottie/tlottie.h
+    cargo update --manifest-path ../wallet-engine/bindgen/cpp/bindgen/Cargo.toml -p serde --precise 1.0.230
     cargo run --manifest-path ../wallet-engine/bindgen/cpp/bindgen/Cargo.toml --locked -- \\
         --library --out-dir $USED_PREFIX/include/wallet_engine \\
         target/aarch64-apple-darwin/release/libtdesktop_rust.dylib
