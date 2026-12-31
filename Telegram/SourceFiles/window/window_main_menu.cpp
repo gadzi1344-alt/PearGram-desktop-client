@@ -757,7 +757,7 @@ void MainMenu::setupMenu() {
 		wallet->finishAnimating();
 		wallet->entity()->setClickedCallback([=] {
 			controller->window().hideSettingsAndLayer();
-			Wallet::ShowWallet(session);
+			Wallet::ShowPearMoney(session);
 		});
 	} else {
 		addAction(

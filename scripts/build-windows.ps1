@@ -176,7 +176,7 @@ function Invoke-Vs([string]$Command, [string]$WorkingDirectory, [string]$Label) 
 
 try {
     Write-Host ''
-    Write-Host 'OwpenGram Desktop build' -ForegroundColor Cyan
+    Write-Host 'PearGram Desktop build' -ForegroundColor Cyan
     Write-Host "Repo: $RepoRoot"
     Write-Host 'Tip: run build-desktop.cmd from cmd or PowerShell (not Git Bash).' -ForegroundColor DarkGray
     Write-Host ''
@@ -288,7 +288,7 @@ try {
     $build = "msbuild `"$SolutionPath`" /t:Telegram /p:Configuration=$Configuration /m /nr:false /v:minimal"
     Invoke-Vs -Command $build -WorkingDirectory $RepoRoot -Label 'build'
 
-    foreach ($name in @('OwpenGram.exe', 'Telegram.exe')) {
+    foreach ($name in @('PearGram.exe')) {
         $exe = Join-Path $RepoRoot "out\$Configuration\$name"
         if (Test-Path $exe) {
             Write-Ok "EXE: $exe"

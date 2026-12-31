@@ -29,6 +29,8 @@ struct TonConnectLink;
 
 not_null<Ui::SeparatePanel*> ShowWallet(not_null<Main::Session*> session);
 
+void ShowPearMoney(not_null<Main::Session*> session, const QString &recipient = QString());
+
 void CloseWallet(not_null<Main::Session*> session);
 
 bool CloseActiveWindow();

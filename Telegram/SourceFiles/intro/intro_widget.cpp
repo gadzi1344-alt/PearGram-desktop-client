@@ -113,16 +113,13 @@ Widget::Widget(
 
 	switch (point) {
 	case EnterPoint::Start:
-		appendStep(new StartWidget(this, _account, getData()));
+	case EnterPoint::Qr:
+	case EnterPoint::ServerSelect:
+		// The PearGram backend is configured before the MTP instance starts.
+		appendStep(new QrWidget(this, _account, getData()));
 		break;
 	case EnterPoint::Phone:
 		appendStep(new PhoneWidget(this, _account, getData()));
-		break;
-	case EnterPoint::Qr:
-		appendStep(new StartWidget(this, _account, getData()));
-		break;
-	case EnterPoint::ServerSelect:
-		appendStep(new ServerSelectWidget(this, _account, getData()));
 		break;
 	default: Unexpected("Enter point in Intro::Widget::Widget.");
 	}
